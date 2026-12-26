@@ -1,7 +1,7 @@
 diff --git a/build.rs b/build.rs
 --- a/build.rs
 +++ b/build.rs
-@@ -15,12 +15,19 @@ fn main() {
+@@ -18,12 +18,19 @@ fn main() {
      // Add our default to enable tools that don't go through CMake, like "cargo test" and the
      // language server.
  
@@ -25,7 +25,8 @@ diff --git a/build.rs b/build.rs
  
      // We need to canonicalize (i.e. realpath) the manifest dir because we want to be able to
      // compare it directly as a string at runtime.
-@@ -37,7 +44,12 @@ fn main() {
+@@ -39,7 +46,12 @@ fn main() {
+ 
      // Per https://doc.rust-lang.org/cargo/reference/build-scripts.html#inputs-to-the-build-script,
      // the source directory is the current working directory of the build script
 -    rsconf::set_env_value("FISH_BUILD_VERSION", &get_version());
@@ -38,7 +39,6 @@ diff --git a/build.rs b/build.rs
  
      fish_build_helper::rebuild_if_embedded_path_changed("share");
  
-     let build = cc::Build::new();
 diff --git a/crates/build-helper/src/lib.rs b/crates/build-helper/src/lib.rs
 --- a/crates/build-helper/src/lib.rs
 +++ b/crates/build-helper/src/lib.rs
