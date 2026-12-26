@@ -51,7 +51,9 @@ export SDKROOT="$ios_sdk"
 export IPHONEOS_DEPLOYMENT_TARGET="$MIN_IOS"
 export CC="$clang"
 export CARGO_TARGET_AARCH64_APPLE_IOS_LINKER="$clang"
-export RUSTFLAGS="$remap"
+# Fork and legacy-helper paths are compiled out on iOS inside function bodies
+# without editing upstream `use` blocks (which churn often across releases).
+export RUSTFLAGS="$remap -A unused_imports -A dead_code"
 
 echo "building $PROGRAM for iOS $MIN_IOS ($ARCH, rustc $RUST_TOOLCHAIN)" >&2
 cmake -S "$src_dir" -B "$build_dir" -G Ninja \

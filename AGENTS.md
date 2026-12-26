@@ -10,7 +10,9 @@ layout.
 ## Hard rules
 
 - Pin `UPSTREAM_REF` to the full commit behind the newest stable upstream
-  release. The daily workflow updates the pin, proves the patches apply, then
+  release. The daily workflow updates the pin, proves the patches apply (if
+  only context moved, a fuzz-2 `rebase-patches.sh` run refreshes `patches/` in
+  the same commit; a reject still fails the run and needs a hand rebase), then
   tags and releases it.
 - Keep upstream changes as small patches under `patches/`; never vendor source.
 - The iOS binary must not import fork runtime symbols. `scripts/build-ios.sh`
@@ -57,11 +59,16 @@ needs rebasing:
   iOS `EPERM` by spawning their declared interpreter without bypassing execute
   permissions or set-ID rejection.
 
-Keep each downstream patch single-purpose and ordered by dependency. Patch
-application is only a structural check; the final Mach-O symbol gate must also
-prove that no dependency or newly reachable standard-library path restored a
-fork import. Release builds must also remap Cargo and rustup roots and reject
-any remaining Host home, workspace, or temporary path in the final binary.
+Keep each downstream patch single-purpose and ordered by dependency. Never edit
+upstream top-of-file `use` import blocks in `patches/`: upstream reshuffles
+imports frequently and every import hunk becomes a merge conflict. Instead,
+`scripts/build-ios.sh` passes `-A unused_imports -A dead_code` in `RUSTFLAGS`,
+and any iOS-only imports live inside the patched function body or use qualified
+paths. Patch application is only a structural check; the final Mach-O symbol
+gate must also prove that no dependency or newly reachable standard-library
+path restored a fork import. Release builds must also remap Cargo and rustup
+roots and reject any remaining Host home, workspace, or temporary path in the
+final binary.
 
 On iOS, `posix_spawn` and `execve` can return `EPERM` for an otherwise
 executable shebang script. Retry only after a bounded shebang read, preserve
