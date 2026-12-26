@@ -1,7 +1,7 @@
 diff --git a/src/exec.rs b/src/exec.rs
 --- a/src/exec.rs
 +++ b/src/exec.rs
-@@ -189,6 +189,10 @@ pub fn exec_job(parser: &mut Parser, job: &Job, block_io: IoChain) -> bool {
+@@ -192,6 +192,10 @@ pub fn exec_job(parser: &mut Parser, job: &Job, block_io: IoChain) -> bool {
          // Transfer tty?
          if p.leads_pgrp && job.group().wants_terminal() {
              handoff.to_job_group(job.group.as_ref().unwrap());
