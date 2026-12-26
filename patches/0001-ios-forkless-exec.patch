@@ -17,7 +17,7 @@ diff --git a/src/exec.rs b/src/exec.rs
 -    },
 +    postfork::{child_setup_process, execute_setpgid, signal_safe_report_exec_error},
  };
- use crate::function::{self, FunctionProperties};
+ use crate::function::FunctionProperties;
  use crate::io::{
 @@ -48,18 +47,16 @@
  use libc::{
@@ -70,7 +70,7 @@ diff --git a/src/exec.rs b/src/exec.rs
      if fork_res < 0 {
          return Err(());
      }
-@@ -933,6 +934,10 @@ fn exec_external_command(
+@@ -934,6 +935,10 @@ fn exec_external_command(
          return Ok(());
      }
  

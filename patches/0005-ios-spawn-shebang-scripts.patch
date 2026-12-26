@@ -1,7 +1,7 @@
 diff --git a/src/exec.rs b/src/exec.rs
 --- a/src/exec.rs
 +++ b/src/exec.rs
-@@ -64,6 +64,11 @@ use std::{
+@@ -64,6 +64,11 @@
          atomic::{AtomicUsize, Ordering},
      },
  };
@@ -105,7 +105,7 @@ diff --git a/src/fork_exec/spawn.rs b/src/fork_exec/spawn.rs
  use std::mem::MaybeUninit;
  
  // The posix_spawn family of functions is unusual in that it returns errno codes directly in the return value, not via errno.
-@@ -167,6 +169,42 @@ impl PosixSpawner {
+@@ -167,6 +169,42 @@ pub fn new(
          Ok(PosixSpawner { attr, actions })
      }
  
@@ -148,7 +148,7 @@ diff --git a/src/fork_exec/spawn.rs b/src/fork_exec/spawn.rs
      // Attempt to spawn a new process.
      pub(crate) fn spawn(
          &mut self,
-@@ -183,38 +221,28 @@ impl PosixSpawner {
+@@ -183,38 +221,28 @@ pub(crate) fn spawn(
          }
          let spawn_err = spawned.unwrap_err();
  

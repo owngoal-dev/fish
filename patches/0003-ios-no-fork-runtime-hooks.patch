@@ -41,8 +41,8 @@ diff --git a/src/threads/threads.rs b/src/threads/threads.rs
 +#[cfg(not(target_os = "ios"))]
  use nix::errno::Errno;
  use nix::sys::signal::{SigSet, SigmaskHow, Signal};
- use std::marker::PhantomData;
-@@ -34,12 +35,15 @@ pub fn init() {
+ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+@@ -33,12 +34,15 @@ pub fn init() {
          .map_err(|_| ())
          .expect("threads::init() must only be called once (at startup)!");
  
