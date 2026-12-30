@@ -27,8 +27,9 @@ Verify downloads against `SHA256SUMS`.
 
 **Full changelog**: https://github.com/owngoal-dev/fish/commits/@TAG@
 
-This packaging revision updates RootHide compatibility checks and signing.
-CLI startup passes bootstrap paths to payloads that use the physical filesystem;
-RootHide virtual-filesystem utilities retain their official import rewriting.
-RootHide device validation is pending; a successful build is not a claim that
-all interactive runtime paths have been tested.
+This packaging revision derives the bootstrap POSIX shell (`<prefix>/bin/sh`)
+in both `__fish_posix_shell` and `PATH_BSHELL`, includes bootstrap binary
+directories in `FALLBACK_PATH` (fixing `/bin/sh` command-not-found errors on
+rootless devices while keeping RootHide unprefixed), and recovers executable
+shebang scripts on RootHide when the kernel returns `ENOENT` for unprefixed
+interpreters.

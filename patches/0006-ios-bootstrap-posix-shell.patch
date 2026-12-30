@@ -1,0 +1,113 @@
+diff --git a/share/functions/__fish_posix_shell.fish b/share/functions/__fish_posix_shell.fish
+--- a/share/functions/__fish_posix_shell.fish
++++ b/share/functions/__fish_posix_shell.fish
+@@ -3,6 +3,13 @@ function __fish_posix_shell
+     # NOTE: this is currently duplicated with PATH_BSHELL
+     if status build-info | string match -rq '^Target( \(and host\))?: .*-android(eabi)?$'
+         echo /system/bin/sh
++    else if status build-info | string match -rq '^Target( \(and host\))?: .*-apple-ios(-|$)'
++        set -l root (string replace -rf '/+usr/+bin/*$' '' -- "$__fish_bin_dir")
++        if string match -q '/*' -- "$root"
++            echo "$root/bin/sh"
++        else
++            echo /bin/sh
++        end
+     else
+         echo /bin/sh
+     end
+diff --git a/src/env/environment.rs b/src/env/environment.rs
+--- a/src/env/environment.rs
++++ b/src/env/environment.rs
+@@ -575,6 +575,33 @@ fn setup_user(global_exported_mode: EnvSetMode, vars: &EnvStack) {
+             L!("/bin").to_owned(),
+         ]
+     };
++    #[cfg(target_os = "ios")]
++    let paths = {
++        let mut paths = paths;
++        if let Some(root) = PREFIX.trim_end_matches('/').strip_suffix("/usr") {
++            let root = root.trim_end_matches('/');
++            if root.starts_with('/') {
++                let mut prefixed: Vec<WString> = [
++                    "/usr/local/sbin",
++                    "/usr/local/bin",
++                    "/usr/sbin",
++                    "/usr/bin",
++                    "/sbin",
++                    "/bin",
++                ]
++                .into_iter()
++                .map(|dir| str2wcstring(format!("{root}{dir}")))
++                .collect();
++                for existing in paths {
++                    if !prefixed.contains(&existing) {
++                        prefixed.push(existing);
++                    }
++                }
++                paths = prefixed;
++            }
++        }
++        paths
++    };
+     Box::leak(paths.into_boxed_slice())
+ });
+ 
+diff --git a/src/fork_exec/mod.rs b/src/fork_exec/mod.rs
+--- a/src/fork_exec/mod.rs
++++ b/src/fork_exec/mod.rs
+@@ -25,7 +25,54 @@ pub fn blocked_signals_for_job(job: &Job, sigmask: &mut libc::sigset_t) -> bool
+ 
+ // Bravely define _PATH_BSHELL. On practice it's /bin/sh everywhere, except on Android.
+ // NOTE: this is currently duplicated in __fish_posix_shell.
+-#[cfg(not(target_os = "android"))]
++#[cfg(target_os = "ios")]
++pub static PATH_BSHELL: &[u8] = {
++    const PREFIX: &[u8] = env!("PREFIX").as_bytes();
++    const USR: &[u8] = b"/usr";
++    const SHELL: &[u8] = b"/bin/sh\0";
++    const fn bootstrap_root_len(prefix: &[u8]) -> usize {
++        if prefix.is_empty() || prefix[0] != b'/' {
++            return 0;
++        }
++        let mut end = prefix.len();
++        while end > 0 && prefix[end - 1] == b'/' {
++            end -= 1;
++        }
++        if end < USR.len() {
++            return 0;
++        }
++        let mut root_len = end - USR.len();
++        let mut i = 0;
++        while i < USR.len() {
++            if prefix[root_len + i] != USR[i] {
++                return 0;
++            }
++            i += 1;
++        }
++        while root_len > 0 && prefix[root_len - 1] == b'/' {
++            root_len -= 1;
++        }
++        root_len
++    }
++    const ROOT_LEN: usize = bootstrap_root_len(PREFIX);
++    const BUF: [u8; ROOT_LEN + SHELL.len()] = {
++        let mut out = [0u8; ROOT_LEN + SHELL.len()];
++        let mut i = 0;
++        while i < ROOT_LEN {
++            out[i] = PREFIX[i];
++            i += 1;
++        }
++        let mut j = 0;
++        while j < SHELL.len() {
++            out[ROOT_LEN + j] = SHELL[j];
++            j += 1;
++        }
++        out
++    };
++    &BUF
++};
++
++#[cfg(not(any(target_os = "android", target_os = "ios")))]
+ pub static PATH_BSHELL: &[u8] = b"/bin/sh\0";
+ 
+ #[cfg(target_os = "android")]

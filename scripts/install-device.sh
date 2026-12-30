@@ -128,6 +128,16 @@ on_device "$PROGRAM -c 'test \"\$__fish_data_dir\" = \"$prefix/usr/share/fish\";
     exit 65
 }
 
+echo "==> bootstrap POSIX shell and fallback PATH"
+on_device "$PROGRAM -c 'set -l sh (__fish_posix_shell); and test \"\$sh\" = \"$prefix/bin/sh\"; and test -x \"\$sh\"; and \$sh -c \"echo posix-shell-ok\" | string match -q posix-shell-ok'" || {
+    echo "error: __fish_posix_shell does not resolve to an executable $prefix/bin/sh" >&2
+    exit 65
+}
+on_device "env -i HOME=/tmp '$prefix/usr/bin/$PROGRAM' -N -c 'contains -- \"$prefix/bin\" \$PATH; and contains -- \"$prefix/usr/bin\" \$PATH'" || {
+    echo "error: fish fallback PATH omits bootstrap directories for prefix '${prefix:-/}'" >&2
+    exit 65
+}
+
 echo "==> builtins and external spawn"
 on_device "$PROGRAM -c 'builtin cd /; pwd; echo fish-ok; command ls / >/dev/null'" || {
     echo "error: builtin or external command smoke test failed" >&2

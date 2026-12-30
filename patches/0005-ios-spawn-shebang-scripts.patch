@@ -56,7 +56,7 @@ diff --git a/src/exec.rs b/src/exec.rs
      let err = Errno::last();
  
 +    #[cfg(target_os = "ios")]
-+    let err = if err == Errno::EPERM {
++    let err = if matches!(err, Errno::EPERM | Errno::ENOENT) {
 +        if let Some((interpreter, argument)) = shebang_interpreter(actual_cmd) {
 +            let original_argv = unsafe { slice::from_raw_parts(argv.get(), argv.len()) };
 +            let mut argv2 = Vec::with_capacity(original_argv.len() + 3);
@@ -130,7 +130,7 @@ diff --git a/src/fork_exec/spawn.rs b/src/fork_exec/spawn.rs
          let spawn_err = spawned.unwrap_err();
  
 +        #[cfg(target_os = "ios")]
-+        if spawn_err == Errno::EPERM {
++        if matches!(spawn_err, Errno::EPERM | Errno::ENOENT) {
 +            let cmdcstr = unsafe { CStr::from_ptr(cmd) };
 +            if let Some((interpreter, argument)) = crate::exec::shebang_interpreter(cmdcstr) {
 +                return self.spawn_interpreted(
