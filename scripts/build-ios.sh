@@ -134,6 +134,20 @@ for host_path in "$repository_root" "$scratch_dir" "$cargo_home" "$rustup_home" 
         exit 65
     fi
 done
+expected_shell="$install_prefix/bin/sh"
+python3 - "$payload_root/usr/bin/$PROGRAM" "$expected_shell" "$install_prefix" <<'PY'
+from pathlib import Path
+import sys
+
+data = Path(sys.argv[1]).read_bytes()
+expected_shell = sys.argv[2].encode() + b"\x00"
+install_prefix = sys.argv[3]
+
+if expected_shell not in data:
+    sys.exit(f"error: final binary does not embed NUL-terminated POSIX shell {sys.argv[2]}")
+if not install_prefix and b"/var/jb" in data:
+    sys.exit("error: RootHide binary unexpectedly embeds a /var/jb path")
+PY
 
 {
     echo "built $PROGRAM: $ARCH, iOS $MIN_IOS minimum, runtime root '${install_prefix:-/}', $(du -h "$payload_root/usr/bin/$PROGRAM" | cut -f1 | tr -d ' ')"

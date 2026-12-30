@@ -56,8 +56,15 @@ needs rebasing:
 - `0004-ios-reproducible-build-paths.patch` keeps Host build/source paths out of
   the iOS binary while leaving Host-side resource embedding on real paths.
 - `0005-ios-spawn-shebang-scripts.patch` recovers executable shebang scripts from
-  iOS `EPERM` by spawning their declared interpreter without bypassing execute
-  permissions or set-ID rejection.
+  iOS `EPERM` (and RootHide `ENOENT` when the kernel cannot see an unprefixed
+  interpreter like `#!/bin/sh` before `libvrootapi` redirects it) by spawning
+  their declared interpreter without bypassing execute permissions or set-ID
+  rejection.
+- `0006-ios-bootstrap-posix-shell.patch` derives the iOS POSIX shell path
+  (`<bootstrap>/bin/sh`) in both `__fish_posix_shell` and Rust's `PATH_BSHELL`
+  from the compiled `BINDIR`/`PREFIX`, and prepends `<bootstrap>` binary
+  directories to `FALLBACK_PATH` because iOS `confstr(_CS_PATH)` only returns
+  unprefixed `/usr/bin:/bin:/usr/sbin:/sbin` and rootless has no `/bin/sh`.
 
 Keep each downstream patch single-purpose and ordered by dependency. Never edit
 upstream top-of-file `use` import blocks in `patches/`: upstream reshuffles
@@ -67,14 +74,16 @@ and any iOS-only imports live inside the patched function body or use qualified
 paths. Patch application is only a structural check; the final Mach-O symbol
 gate must also prove that no dependency or newly reachable standard-library
 path restored a fork import. Release builds must also remap Cargo and rustup
-roots and reject any remaining Host home, workspace, or temporary path in the
-final binary.
+roots, reject any remaining Host home, workspace, or temporary path in the
+final binary, prove that rootless embeds `/var/jb/bin/sh`, and prove that
+RootHide embeds `/bin/sh` without leaking `/var/jb`.
 
 On iOS, `posix_spawn` and `execve` can return `EPERM` for an otherwise
-executable shebang script. Retry only after a bounded shebang read, preserve
-the optional interpreter argument and original arguments, require execute
-access, and reject set-ID files rather than turning all `EPERM` failures into
-shell execution.
+executable shebang script, and on RootHide they return `ENOENT` when the kernel
+resolves an unprefixed interpreter (such as `#!/bin/sh`) outside the jbroot.
+Retry only after a bounded shebang read, preserve the optional interpreter
+argument and original arguments, require execute access, and reject set-ID files
+rather than turning all `EPERM`/`ENOENT` failures into shell execution.
 
 Fish 4.x embeds its standard functions and completions. The build statically
 links PCRE2 and disables translations and generated docs. Do not declare

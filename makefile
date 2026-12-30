@@ -108,6 +108,7 @@ check:
 	@for patch in "$(ROOT_DIR)"/patches/*.patch; do \
 		test -s "$$patch" || { echo "error: $$patch is empty" >&2; exit 65; }; \
 	done
+	@"$(ROOT_DIR)/scripts/check-patches.sh"
 	@echo "==> packaging inputs"
 	@for input in packaging/DEBIAN/control packaging/fish.entitlements \
 		packaging/release-notes.md; do \
